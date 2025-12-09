@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Model Access - Gemini API Tracker{% endblock %}
+{% block page_title %}Model Access{% endblock %}
+
+{% block content %}
+{% if access_data %}
+{% for data in access_data %}
+<div class="access-card">
+    <div class="card-header">
+        <h3>{{ data.api_key.name }}</h3>
+        <span class="badge badge-primary">{{ data.accessible_count }} models accessible</span>
+    </div>
+
+    {% if data.accessible_models %}
+    <div class="model-section">
+        <h4 class="section-subtitle">✓ Accessible Models</h4>
+        <div class="model-grid">
+            {% for model in data.accessible_models %}
+            <div class="model-card model-card-success">
+                <div class="model-name">{{ model.display_name }}</div>
+                <div class="model-info">
+                    <span class="model-badge">{{ model.model_name }}</span>
+                </div>
+                <div class="model-limits">
+                    {% if model.max_rpm %}<span class="limit-badge">RPM: {{ model.max_rpm }}</span>{% endif %}
+                    {% if model.max_rpd %}<span class="limit-badge">RPD: {{ model.max_rpd }}</span>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if data.inaccessible_models %}
+    <div class="model-section">
+        <h4 class="section-subtitle">✗ Inaccessible Models</h4>
+        <div class="model-grid">
+            {% for model in data.inaccessible_models %}
+            <div class="model-card model-card-disabled">
+                <div class="model-name">{{ model.display_name }}</div>
+                <div class="model-info">
+                    <span class="model-badge">{{ model.model_name }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">🤖</div>
+    <h3>No Model Access Data</h3>
+    <p>Run the sync_models command to check model access for your API keys</p>
+    <div class="code-block">
+        <code>python manage.py sync_models</code>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

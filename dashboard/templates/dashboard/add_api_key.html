@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Add API Key - Gemini API Tracker{% endblock %}
+{% block page_title %}Add New API Key{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <h3>Add Gemini API Key</h3>
+        <p class="form-description">
+            Enter your Gemini API key to start tracking usage. Your API key will be encrypted before storage.
+        </p>
+
+        <form method="post" class="form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="name" class="form-label">Name *</label>
+                <input type="text" id="name" name="name" class="form-control"
+                    placeholder="e.g., Production Key, Development Key" required>
+                <small class="form-help">A friendly name to identify this API key</small>
+            </div>
+
+            <div class="form-group">
+                <label for="api_key" class="form-label">API Key *</label>
+                <input type="text" id="api_key" name="api_key" class="form-control monospace" placeholder="AIza..."
+                    required>
+                <small class="form-help">Your Gemini API key from Google AI Studio</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="action-btn action-btn-primary">
+                    <span class="btn-icon">💾</span>
+                    Save API Key
+                </button>
+                <a href="{% url 'api_keys' %}" class="action-btn action-btn-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+
+        <div class="info-box">
+            <h4>ℹ️ How to get your API Key</h4>
+            <ol>
+                <li>Visit <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a></li>
+                <li>Sign in with your Google account</li>
+                <li>Click "Get API Key"</li>
+                <li>Copy and paste the key above</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}

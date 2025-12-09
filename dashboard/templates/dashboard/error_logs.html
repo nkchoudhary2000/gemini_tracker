@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Error Logs - Gemini API Tracker{% endblock %}
+{% block page_title %}Error Logs{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="filters-bar">
+    <form method="get" class="filters-form">
+        <div class="filter-group">
+            <label for="severity">Severity:</label>
+            <select name="severity" id="severity" class="form-control">
+                <option value="">All</option>
+                <option value="low" {% if request.GET.severity=='low' %}selected{% endif %}>Low</option>
+                <option value="medium" {% if request.GET.severity=='medium' %}selected{% endif %}>Medium</option>
+                <option value="high" {% if request.GET.severity=='high' %}selected{% endif %}>High</option>
+                <option value="critical" {% if request.GET.severity=='critical' %}selected{% endif %}>Critical</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="resolved">Status:</label>
+            <select name="resolved" id="resolved" class="form-control">
+                <option value="">All</option>
+                <option value="false" {% if request.GET.resolved=='false' %}selected{% endif %}>Unresolved</option>
+                <option value="true" {% if request.GET.resolved=='true' %}selected{% endif %}>Resolved</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <input type="text" name="search" placeholder="Search errors..." class="form-control"
+                value="{{ request.GET.search }}">
+        </div>
+
+        <button type="submit" class="action-btn action-btn-primary">Apply Filters</button>
+    </form>
+</div>
+
+<!-- Error Logs Table -->
+{% if error_logs %}
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Severity</th>
+                <th>Error Type</th>
+                <th>Message</th>
+                <th>API Key</th>
+                <th>Model</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for error in error_logs %}
+            <tr class="error-row" onclick="toggleErrorDetails({{ error.id }})">
+                <td>{{ error.timestamp|date:"Y-m-d H:i:s" }}</td>
+                <td>
+                    <span class="badge badge-{{ error.severity }}">{{ error.get_severity_display }}</span>
+                </td>
+                <td><code>{{ error.error_type }}</code></td>
+                <td class="error-message">{{ error.error_message|truncatewords:10 }}</td>
+                <td>
+                    {% if error.api_key %}{{ error.api_key.name }}{% else %}-{% endif %}
+                </td>
+                <td>
+                    {% if error.model %}{{ error.model.display_name }}{% else %}-{% endif %}
+                </td>
+                <td>
+                    {% if error.resolved %}
+                    <span class="badge badge-success">Resolved</span>
+                    {% else %}
+                    <span class="badge badge-warning">Unresolved</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr id="details-{{ error.id }}" class="error-details" style="display: none;">
+                <td colspan="7">
+                    <div class="error-details-content">
+                        <div class="detail-section">
+                            <strong>Full Error Message:</strong>
+                            <pre>{{ error.error_message }}</pre>
+                        </div>
+                        {% if error.stack_trace %}
+                        <div class="detail-section">
+                            <strong>Stack Trace:</strong>
+                            <pre class="stack-trace">{{ error.stack_trace }}</pre>
+                        </div>
+                        {% endif %}
+                        {% if error.http_status_code %}
+                        <div class="detail-section">
+                            <strong>HTTP Status:</strong> {{ error.http_status_code }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+    <a href="?page=1" class="page-link">« First</a>
+    <a href="?page={{ page_obj.previous_page_number }}" class="page-link">‹ Previous</a>
+    {% endif %}
+
+    <span class="page-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}" class="page-link">Next ›</a>
+    <a href="?page={{ page_obj.paginator.num_pages }}" class="page-link">Last »</a>
+    {% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">✅</div>
+    <h3>No Errors</h3>
+    <p>No errors found matching your filters</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleErrorDetails(errorId) {
+        const detailsRow = document.getElementById('details-' + errorId);
+        if (detailsRow.style.display === 'none') {
+            detailsRow.style.display = 'table-row';
+        } else {
+            detailsRow.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Gemini API Tracker{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">🔑</div>
+        <div class="stat-content">
+            <div class="stat-label">Active API Keys</div>
+            <div class="stat-value">{{ total_api_keys }}</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">🤖</div>
+        <div class="stat-content">
+            <div class="stat-label">Available Models</div>
+            <div class="stat-value">{{ total_models }}</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-content">
+            <div class="stat-label">Today's Requests</div>
+            <div class="stat-value">{{ today_requests }}</div>
+            <div class="stat-details">{{ today_successful }} success, {{ today_failed }} failed</div>
+        </div>
+    </div>
+
+    <div class="stat-card {% if exhausted_quotas > 0 %}stat-card-warning{% endif %}">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-content">
+            <div class="stat-label">Exhausted Quotas</div>
+            <div class="stat-value">{{ exhausted_quotas }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-header">
+    <h3>Quick Actions</h3>
+</div>
+<div class="quick-actions">
+    <a href="{% url 'add_api_key' %}" class="action-btn action-btn-primary">
+        <span class="btn-icon">➕</span>
+        Add API Key
+    </a>
+    <a href="{% url 'usage_charts' %}" class="action-btn action-btn-secondary">
+        <span class="btn-icon">📈</span>
+        View Charts
+    </a>
+    <a href="{% url 'model_access' %}" class="action-btn action-btn-secondary">
+        <span class="btn-icon">🔍</span>
+        Check Model Access
+    </a>
+</div>
+
+<!-- API Keys Summary -->
+{% if api_keys %}
+<div class="section-header">
+    <h3>API Keys</h3>
+</div>
+<div class="card-grid">
+    {% for key in api_keys %}
+    <div class="info-card">
+        <div class="card-header">
+            <h4 class="card-title">{{ key.name }}</h4>
+            <span class="badge badge-success">Active</span>
+        </div>
+        <div class="card-content">
+            <div class="info-row">
+                <span class="info-label">Key:</span>
+                <span class="info-value monospace">{{ key.get_masked_key }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Created:</span>
+                <span class="info-value">{{ key.created_at|date:"Y-m-d" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Last Checked:</span>
+                <span class="info-value">
+                    {% if key.last_checked %}{{ key.last_checked|date:"Y-m-d H:i" }}{% else %}Never{% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">🔑</div>
+    <h3>No API Keys</h3>
+    <p>Add your first Gemini API key to get started</p>
+    <a href="{% url 'add_api_key' %}" class="action-btn action-btn-primary">
+        <span class="btn-icon">➕</span>
+        Add API Key
+    </a>
+</div>
+{% endif %}
+
+<!-- Recent Activity -->
+{% if recent_logs %}
+<div class="section-header">
+    <h3>Recent Activity</h3>
+</div>
+<div class="activity-list">
+    {% for log in recent_logs %}
+    <div class="activity-item">
+        <div
+            class="activity-icon {% if log.status == 'success' %}icon-success{% elif log.status == 'error' %}icon-error{% else %}icon-warning{% endif %}">
+            {% if log.status == 'success' %}✓{% elif log.status == 'error' %}✗{% else %}⚠{% endif %}
+        </div>
+        <div class="activity-content">
+            <div class="activity-title">
+                <strong>{{ log.api_key.name }}</strong> - {{ log.model.display_name }}
+            </div>
+            <div class="activity-meta">
+                {{ log.timestamp|date:"Y-m-d H:i:s" }} · {{ log.total_tokens }} tokens · {{ log.response_time_ms }}ms
+            </div>
+        </div>
+        <div class="activity-status">
+            <span class="badge badge-{{ log.status }}">{{ log.get_status_display }}</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

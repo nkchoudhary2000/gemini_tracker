@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Exhausted Quotas - Gemini API Tracker{% endblock %}
+{% block page_title %}Exhausted Quotas{% endblock %}
+
+{% block content %}
+{% if exhausted_quotas %}
+<div class="alert alert-warning">
+    <strong>⚠️ Warning:</strong> The following models have exhausted their quotas
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>API Key</th>
+                <th>Model</th>
+                <th>Exhausted At</th>
+                <th>Estimated Reset</th>
+                <th>Current Usage</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for quota in exhausted_quotas %}
+            <tr>
+                <td><strong>{{ quota.api_key.name }}</strong></td>
+                <td>{{ quota.model.display_name }}</td>
+                <td>{{ quota.exhausted_at|date:"Y-m-d H:i:s" }}</td>
+                <td>
+                    {% if quota.estimated_reset_time %}
+                    {{ quota.estimated_reset_time|date:"Y-m-d H:i:s" }}
+                    {% else %}
+                    <span class="text-muted">Unknown</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="usage-summary">
+                        {% if quota.limit_rpm %}<div>RPM: {{ quota.current_rpm }}/{{ quota.limit_rpm }}</div>{% endif %}
+                        {% if quota.limit_rpd %}<div>RPD: {{ quota.current_rpd }}/{{ quota.limit_rpd }}</div>{% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">✅</div>
+    <h3>No Exhausted Quotas</h3>
+    <p>All your API quotas are within limits!</p>
+</div>
+{% endif %}
+{% endblock %}

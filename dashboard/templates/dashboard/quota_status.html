@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Quota Status - Gemini API Tracker{% endblock %}
+{% block page_title %}Quota Status{% endblock %}
+
+{% block content %}
+{% if grouped_quotas %}
+{% for key_name, quotas in grouped_quotas.items %}
+<div class="quota-section">
+    <h3 class="section-title">{{ key_name }}</h3>
+
+    <div class="quota-grid">
+        {% for quota in quotas %}
+        <div class="quota-card {% if quota.is_exhausted %}quota-card-exhausted{% endif %}">
+            <div class="quota-header">
+                <h4>{{ quota.model.display_name }}</h4>
+                {% if quota.is_exhausted %}
+                <span class="badge badge-danger">Exhausted</span>
+                {% else %}
+                <span class="badge badge-success">Active</span>
+                {% endif %}
+            </div>
+
+            <div class="quota-body">
+                <!-- RPM Progress -->
+                {% if quota.limit_rpm %}
+                <div class="quota-metric">
+                    <div class="metric-label">
+                        <span>Requests per Minute</span>
+                        <span class="metric-value">{{ quota.current_rpm }} / {{ quota.limit_rpm }}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ quota.get_rpm_percentage }}%"></div>
+                    </div>
+                    <div class="metric-percentage">{{ quota.get_rpm_percentage|floatformat:1 }}%</div>
+                </div>
+                {% endif %}
+
+                <!-- RPD Progress -->
+                {% if quota.limit_rpd %}
+                <div class="quota-metric">
+                    <div class="metric-label">
+                        <span>Requests per Day</span>
+                        <span class="metric-value">{{ quota.current_rpd }} / {{ quota.limit_rpd }}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ quota.get_rpd_percentage }}%"></div>
+                    </div>
+                    <div class="metric-percentage">{{ quota.get_rpd_percentage|floatformat:1 }}%</div>
+                </div>
+                {% endif %}
+
+                <!-- TPM Progress -->
+                {% if quota.limit_tpm %}
+                <div class="quota-metric">
+                    <div class="metric-label">
+                        <span>Tokens per Minute</span>
+                        <span class="metric-value">{{ quota.current_tpm|intcomma }} / {{ quota.limit_tpm|intcomma
+                            }}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ quota.get_tpm_percentage }}%"></div>
+                    </div>
+                    <div class="metric-percentage">{{ quota.get_tpm_percentage|floatformat:1 }}%</div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="quota-footer">
+                <small>Last updated: {{ quota.last_updated|date:"Y-m-d H:i:s" }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">📊</div>
+    <h3>No Quota Data</h3>
+    <p>Quota tracking will begin once you start making API requests</p>
+</div>
+{% endif %}
+{% endblock %}

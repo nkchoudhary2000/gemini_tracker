@@ -1,0 +1,506 @@
+{% extends 'base.html' %}
+
+{% block title %}Test Chat - Gemini API Tracker{% endblock %}
+{% block page_title %}Test Gemini Models{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <!-- Model Selection Panel -->
+    <div class="chat-sidebar">
+        <h3>Settings</h3>
+
+        <div class="form-group">
+            <label for="api_key_select" class="form-label">API Key</label>
+            <select id="api_key_select" class="form-control">
+                <option value="">Select API Key</option>
+                {% for key in api_keys %}
+                <option value="{{ key.id }}">{{ key.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="model_select" class="form-label">Model</label>
+            <select id="model_select" class="form-control">
+                <option value="">Select Model</option>
+                {% for model in models %}
+                <option value="{{ model.model_name }}">{{ model.display_name }}</option>
+                {% endfor %}
+            </select>
+            <button id="check_models_btn" class="action-btn action-btn-secondary"
+                style="width: 100%; margin-top: 0.5rem; font-size: 0.875rem;">
+                <span class="btn-icon">🔍</span>
+                Check Available Models
+            </button>
+        </div>
+
+        <div class="chat-info">
+            <div class="info-item">
+                <span class="info-label">Status:</span>
+                <span id="chat_status" class="badge badge-secondary">Ready</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Tokens:</span>
+                <span id="token_count">0</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Response Time:</span>
+                <span id="response_time">0ms</span>
+            </div>
+            <div class="info-item" id="available_models_info" style="display: none;">
+                <span class="info-label">Available:</span>
+                <span id="available_count">0</span>
+            </div>
+        </div>
+
+        <button id="clear_chat" class="action-btn action-btn-secondary" style="width: 100%; margin-top: 1rem;">
+            Clear Chat
+        </button>
+    </div>
+
+    <!-- Chat Window -->
+    <div class="chat-main">
+        <div class="chat-messages" id="chat_messages">
+            <div class="welcome-message">
+                <h2>🤖 Chat with Gemini</h2>
+                <p>Select an API key and model to start testing the Gemini API</p>
+                <ul class="welcome-list">
+                    <li>Choose your API key from the sidebar</li>
+                    <li>Select a Gemini model to test</li>
+                    <li>Click "Check Available Models" to find working models</li>
+                    <li>Type your message below</li>
+                    <li>All interactions will be logged</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+            <form id="chat_form" class="chat-form">
+                {% csrf_token %}
+                <textarea id="message_input" class="chat-textarea" placeholder="Type your message here..."
+                    rows="3"></textarea>
+                <button type="submit" class="action-btn action-btn-primary chat-send-btn">
+                    <span class="btn-icon">🚀</span>
+                    Send
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: var(--spacing-lg);
+        height: calc(100vh - 200px);
+    }
+
+    .chat-sidebar {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--spacing-lg);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chat-sidebar h3 {
+        margin-bottom: var(--spacing-lg);
+        color: var(--text-primary);
+    }
+
+    .chat-info {
+        margin-top: var(--spacing-lg);
+        padding-top: var(--spacing-lg);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: var(--spacing-sm);
+        font-size: 0.875rem;
+    }
+
+    .info-label {
+        color: var(--text-muted);
+    }
+
+    .chat-main {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--spacing-lg);
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+
+    .welcome-message {
+        text-align: center;
+        padding: var(--spacing-xl);
+        color: var(--text-secondary);
+    }
+
+    .welcome-message h2 {
+        font-size: 2rem;
+        margin-bottom: var(--spacing-md);
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .welcome-list {
+        text-align: left;
+        display: inline-block;
+        margin-top: var(--spacing-lg);
+    }
+
+    .welcome-list li {
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .message {
+        display: flex;
+        gap: var(--spacing-md);
+        animation: slideIn 0.3s ease;
+    }
+
+    .message.user {
+        justify-content: flex-end;
+    }
+
+    .message-content {
+        max-width: 70%;
+        padding: var(--spacing-md) var(--spacing-lg);
+        border-radius: var(--radius-lg);
+        word-wrap: break-word;
+    }
+
+    .message.user .message-content {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        color: white;
+        border-bottom-right-radius: 0;
+    }
+
+    .message.assistant .message-content {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        border-bottom-left-radius: 0;
+        border: 1px solid var(--border-color);
+    }
+
+    .message-meta {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: var(--spacing-xs);
+    }
+
+    .message.error .message-content {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid var(--danger);
+        color: var(--danger);
+        white-space: pre-wrap;
+    }
+
+    .message.loading .message-content {
+        background: var(--bg-tertiary);
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+    }
+
+    .typing-indicator {
+        display: flex;
+        gap: 4px;
+    }
+
+    .typing-indicator span {
+        width: 8px;
+        height: 8px;
+        background: var(--primary);
+        border-radius: 50%;
+        animation: bounce 1.4s infinite ease-in-out both;
+    }
+
+    .typing-indicator span:nth-child(1) {
+        animation-delay: -0.32s;
+    }
+
+    .typing-indicator span:nth-child(2) {
+        animation-delay: -0.16s;
+    }
+
+    @keyframes bounce {
+
+        0%,
+        80%,
+        100% {
+            transform: scale(0);
+        }
+
+        40% {
+            transform: scale(1);
+        }
+    }
+
+    .chat-input-container {
+        border-top: 1px solid var(--border-color);
+        padding: var(--spacing-lg);
+        background: var(--bg-primary);
+    }
+
+    .chat-form {
+        display: flex;
+        gap: var(--spacing-md);
+    }
+
+    .chat-textarea {
+        flex: 1;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        padding: var(--spacing-md);
+        resize: none;
+        font-family: inherit;
+        font-size: 0.875rem;
+    }
+
+    .chat-textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .chat-send-btn {
+        align-self: flex-end;
+    }
+
+    @media (max-width: 768px) {
+        .chat-container {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+
+        .chat-sidebar {
+            order: 2;
+        }
+
+        .chat-main {
+            order: 1;
+            height: 500px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const chatForm = document.getElementById('chat_form');
+        const messageInput = document.getElementById('message_input');
+        const chatMessages = document.getElementById('chat_messages');
+        const apiKeySelect = document.getElementById('api_key_select');
+        const modelSelect = document.getElementById('model_select');
+        const chatStatus = document.getElementById('chat_status');
+        const tokenCount = document.getElementById('token_count');
+        const responseTime = document.getElementById('response_time');
+        const clearChatBtn = document.getElementById('clear_chat');
+        const checkModelsBtn = document.getElementById('check_models_btn');
+        const availableModelsInfo = document.getElementById('available_models_info');
+        const availableCount = document.getElementById('available_count');
+
+        let totalTokens = 0;
+
+        function clearWelcome() {
+            const welcome = chatMessages.querySelector('.welcome-message');
+            if (welcome) welcome.remove();
+        }
+
+        function addMessage(content, type = 'user', meta = '') {
+            clearWelcome();
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            if (type === 'loading') {
+                contentDiv.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div><span>Thinking...</span>';
+            } else {
+                contentDiv.textContent = content;
+                if (meta) {
+                    const metaDiv = document.createElement('div');
+                    metaDiv.className = 'message-meta';
+                    metaDiv.textContent = meta;
+                    contentDiv.appendChild(metaDiv);
+                }
+            }
+
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return messageDiv;
+        }
+
+        // Check available models
+        checkModelsBtn.addEventListener('click', async function () {
+            const apiKeyId = apiKeySelect.value;
+
+            if (!apiKeyId) {
+                addMessage('Please select an API key first', 'error');
+                return;
+            }
+
+            checkModelsBtn.disabled = true;
+            const originalText = checkModelsBtn.innerHTML;
+            checkModelsBtn.innerHTML = '<span class="btn-icon">⏳</span> Checking...';
+            chatStatus.textContent = 'Checking models...';
+            chatStatus.className = 'badge badge-warning';
+
+            try {
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                const response = await fetch('/test-chat/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                    body: JSON.stringify({ action: 'check_models', api_key_id: apiKeyId })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    modelSelect.innerHTML = '<option value="">Select Model</option>';
+                    data.available_models.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model.model_name;
+                        option.textContent = model.display_name + ' ✓';
+                        modelSelect.appendChild(option);
+                    });
+
+                    availableCount.textContent = `${data.total_available}/${data.total_checked}`;
+                    availableModelsInfo.style.display = 'flex';
+                    chatStatus.textContent = 'Models updated';
+                    chatStatus.className = 'badge badge-success';
+                    addMessage(`Found ${data.total_available} available models out of ${data.total_checked} checked.\n\nThe model dropdown now shows only available models.`, 'assistant', 'Quota check complete');
+                } else {
+                    addMessage(`Error checking models: ${data.error}`, 'error');
+                    chatStatus.textContent = 'Check failed';
+                    chatStatus.className = 'badge badge-danger';
+                }
+            } catch (error) {
+                addMessage(`Network error: ${error.message}`, 'error');
+                chatStatus.textContent = 'Error';
+                chatStatus.className = 'badge badge-danger';
+            } finally {
+                checkModelsBtn.disabled = false;
+                checkModelsBtn.innerHTML = originalText;
+                setTimeout(() => {
+                    chatStatus.textContent = 'Ready';
+                    chatStatus.className = 'badge badge-secondary';
+                }, 3000);
+            }
+        });
+
+        // Handle chat form submission
+        chatForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const message = messageInput.value.trim();
+            const apiKeyId = apiKeySelect.value;
+            const modelName = modelSelect.value;
+            const submitBtn = chatForm.querySelector('button[type="submit"]');
+
+            if (!message) return;
+            if (!apiKeyId || !modelName) {
+                addMessage('Please select an API key and model first', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="btn-icon">⏳</span> Sending...';
+            addMessage(message, 'user');
+            messageInput.value = '';
+
+            const loadingMsg = addMessage('', 'loading');
+            chatStatus.textContent = 'Generating...';
+            chatStatus.className = 'badge badge-warning';
+
+            try {
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                const response = await fetch('/test-chat/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                    body: JSON.stringify({ api_key_id: apiKeyId, model_name: modelName, message: message })
+                });
+
+                const data = await response.json();
+                loadingMsg.remove();
+
+                if (data.success) {
+                    const meta = `Tokens: ${data.tokens} | Response time: ${data.response_time}ms`;
+                    addMessage(data.response, 'assistant', meta);
+                    totalTokens += data.tokens;
+                    tokenCount.textContent = totalTokens;
+                    responseTime.textContent = `${data.response_time}ms`;
+                    chatStatus.textContent = 'Success';
+                    chatStatus.className = 'badge badge-success';
+                } else {
+                    let errorMsg = data.error;
+                    if (errorMsg.includes('429') || errorMsg.toLowerCase().includes('quota')) {
+                        errorMsg = `⚠️ Rate limit exceeded for this model.\n\n💡 Try:\n• Clicking "Check Available Models"\n• Selecting a different model\n• Waiting a few minutes for quota reset`;
+                    } else if (errorMsg.toLowerCase().includes('not found') || errorMsg.includes('404')) {
+                        errorMsg = `❌ Model not available.\n\n💡 This model may not support chat. Try a different model.`;
+                    } else if (errorMsg.toLowerCase().includes('permission') || errorMsg.includes('403')) {
+                        errorMsg = `🔒 Permission denied.\n\n💡 Your API key doesn't have access to this model.`;
+                    }
+                    addMessage(errorMsg, 'error');
+                    chatStatus.textContent = 'Error';
+                    chatStatus.className = 'badge badge-danger';
+                }
+            } catch (error) {
+                loadingMsg.remove();
+                addMessage(`Network error: ${error.message}\n\n💡 Check your internet connection or try again.`, 'error');
+                chatStatus.textContent = 'Error';
+                chatStatus.className = 'badge badge-danger';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span class="btn-icon">🚀</span> Send';
+            }
+
+            setTimeout(() => {
+                chatStatus.textContent = 'Ready';
+                chatStatus.className = 'badge badge-secondary';
+            }, 3000);
+        });
+
+        // Clear chat
+        clearChatBtn.addEventListener('click', function () {
+            chatMessages.innerHTML = '<div class="welcome-message"><h2>🤖 Chat with Gemini</h2><p>Select an API key and model to start testing the Gemini API</p></div>';
+            totalTokens = 0;
+            tokenCount.textContent = '0';
+            responseTime.textContent = '0ms';
+        });
+
+        // Enable Enter to send
+        messageInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+    });
+</script>
+{% endblock %}

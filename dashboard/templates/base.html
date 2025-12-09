@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gemini API Dashboard{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1 class="logo">
+                    <span class="logo-icon">✨</span>
+                    <span class="logo-text">Gemini Tracker</span>
+                </h1>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{% url 'dashboard' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="{% url 'api_keys' %}"
+                    class="nav-item {% if 'api' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">🔑</span>
+                    <span class="nav-text">API Keys</span>
+                </a>
+                <a href="{% url 'test_chat' %}"
+                    class="nav-item {% if 'chat' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">💬</span>
+                    <span class="nav-text">Test Chat</span>
+                </a>
+                <a href="{% url 'model_access' %}"
+                    class="nav-item {% if 'model' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">🤖</span>
+                    <span class="nav-text">Model Access</span>
+                </a>
+                <a href="{% url 'quota_status' %}"
+                    class="nav-item {% if 'quota' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">Quota Status</span>
+                </a>
+                <a href="{% url 'exhausted_quotas' %}"
+                    class="nav-item {% if 'exhausted' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">⚠️</span>
+                    <span class="nav-text">Exhausted Quotas</span>
+                </a>
+                <a href="{% url 'usage_charts' %}"
+                    class="nav-item {% if 'chart' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">📉</span>
+                    <span class="nav-text">Usage Charts</span>
+                </a>
+                <a href="{% url 'error_logs' %}"
+                    class="nav-item {% if 'error' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">🔴</span>
+                    <span class="nav-text">Error Logs</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="/admin/" class="admin-link" target="_blank">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Admin Panel</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <h2 class="page-title">{% block page_title %}Dashboard{% endblock %}</h2>
+                <div class="header-actions">
+                    {% block header_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <!-- Messages -->
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="message message-{{ message.tags }}">
+                    <span class="message-icon">
+                        {% if message.tags == 'success' %}✓{% elif message.tags == 'error' %}✗{% else %}ℹ{% endif %}
+                    </span>
+                    <span class="message-text">{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Page Content -->
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/dashboard.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

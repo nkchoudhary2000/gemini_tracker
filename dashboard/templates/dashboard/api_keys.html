@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}API Keys - Gemini API Tracker{% endblock %}
+{% block page_title %}API Keys Management{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'add_api_key' %}" class="action-btn action-btn-primary">
+    <span class="btn-icon">➕</span>
+    Add API Key
+</a>
+{% endblock %}
+
+{% block content %}
+{% if api_keys %}
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>API Key</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Last Checked</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for key in api_keys %}
+            <tr>
+                <td>
+                    <strong>{{ key.name }}</strong>
+                </td>
+                <td>
+                    <span class="monospace">{{ key.get_masked_key }}</span>
+                </td>
+                <td>
+                    {% if key.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-secondary">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>{{ key.created_at|date:"Y-m-d H:i" }}</td>
+                <td>
+                    {% if key.last_checked %}
+                    {{ key.last_checked|date:"Y-m-d H:i" }}
+                    {% else %}
+                    <span class="text-muted">Never</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <form method="post" action="{% url 'test_api_connection' key.pk %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-secondary" title="Test Connection">
+                                🔍 Test
+                            </button>
+                        </form>
+                        <form method="post" action="{% url 'delete_api_key' key.pk %}" style="display: inline;"
+                            onsubmit="return confirm('Are you sure you want to delete this API key?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+                                🗑️ Delete
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">🔑</div>
+    <h3>No API Keys</h3>
+    <p>Add your first Gemini API key to start tracking your usage</p>
+    <a href="{% url 'add_api_key' %}" class="action-btn action-btn-primary">
+        <span class="btn-icon">➕</span>
+        Add API Key
+    </a>
+</div>
+{% endif %}
+{% endblock %}
